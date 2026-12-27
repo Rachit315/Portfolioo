@@ -1,0 +1,649 @@
+/* One design pixel of the 1280 × 832 frame, limited by whichever side is short. */
+.work {
+  --w: min(calc(100vw / 1280), calc(100svh / 832));
+  --margin-x: calc(60 * var(--w));
+  --margin-y: calc(60 * var(--w));
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--ink);
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* The pattern is 1280 × 1716 in the design; .web draws it at 310 × 416 units. */
+.work-web {
+  --s: calc(max(100vw, 74.6svh) / 310);
+  position: absolute;
+  inset: 0;
+  animation: none;
+}
+
+.work-back {
+  position: absolute;
+  z-index: 2;
+  left: var(--margin-x);
+  top: 0;
+  height: var(--margin-y);
+  display: inline-flex;
+  align-items: center;
+  font-size: max(calc(20 * var(--w)), 16px);
+  line-height: 1;
+}
+/* Generous hit area without moving the text. */
+.work-back::before { content: ""; position: absolute; inset: 0 -14px; }
+.work-back .arrow { rotate: 180deg; margin-right: 0.25em; }
+.work-back:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+/* Stage: panels, then the sheets that grow over them, then content and titles. */
+.stage {
+  --morph: 560ms;
+  --ease-morph: cubic-bezier(0.32, 0.72, 0, 1); /* quick to answer, long soft landing */
+  timeline-scope: --page;
+  --below: var(--margin-y); /* opened pages run on through the bottom margin, to the screen's edge */
+  position: absolute;
+  inset: var(--margin-y) var(--margin-x) var(--below);
+}
+/* Going home: the page draws in on itself as the black closes over it. */
+:root[data-curtain="folding"] .stage { transform: scale(0.94); transition: transform 280ms var(--ease-out); }
+.stage[data-still] * { transition: none !important; }
+
+.panels {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  gap: calc(32 * var(--w)) calc(64 * var(--w));
+}
+.panel {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #000;
+  container-type: size;
+  animation: panel-in 760ms var(--ease-out) var(--in, 0ms) backwards;
+}
+.panel-builds { grid-row: span 2; }
+.panel-case-studies { --in: 90ms; }
+.panel-designs { --in: 170ms; }
+.panel:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@keyframes panel-in {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(-36px); }
+  to { clip-path: inset(0); transform: none; }
+}
+
+/* Hover, from the design: the scene gives way to black, leaving only the metal. */
+.panel-shade {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  will-change: opacity; /* over live video, so it gets its own layer up front */
+  transition: opacity 320ms ease;
+}
+.panel[data-hover] .panel-shade { opacity: 1; transition-duration: 140ms; }
+@media (hover: hover) and (pointer: fine) {
+  .panel:hover .panel-shade { opacity: 1; transition-duration: 200ms; }
+  .work-back:hover .arrow { transform: translateX(0.2em); }
+}
+.panel:focus-visible .panel-shade { opacity: 1; }
+
+/* Scenes: each repeats the crop used in the design. */
+.scene { position: absolute; inset: 0; }
+.scene > * { position: absolute; display: block; object-fit: cover; }
+/* 1518 × 842 in a 548 × 712 panel, sitting 65px low. The loop holds the middle
+   80% of the picture's width, which is as much as any panel shows. */
+.scene-builds > video {
+  left: 50%;
+  top: 50%;
+  width: max(170.6cqh, 100cqw);
+  aspect-ratio: 64 / 45;
+  transform: translate(-50%, -42.3%);
+}
+.scene-case-studies > video { inset: 0; width: 100%; height: 100%; }
+/* 1376 × 774 in 548 × 340, from the left and 21px up. */
+.scene-designs > img { left: 0; top: -6.2cqh; width: max(404.7cqh, 130cqw); max-width: none; height: auto; }
+.scene-designs > canvas { inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 260ms ease; }
+.scene-designs > canvas[data-ready] { opacity: 1; }
+
+/* The black sheet: always full size, scaled down to its panel's box when closed. */
+.sheet {
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--below));
+  background: #000;
+  transform: var(--hub);
+  transform-origin: 0 0;
+  opacity: 0.003; /* imperceptible, but drawn once in advance, so the first opening is smooth */
+  pointer-events: none;
+  /* Closing: stay solid until it is back in the panel. */
+  transition: transform var(--morph) var(--ease-morph), opacity 0s var(--morph);
+}
+.sheet[data-open] {
+  transform: none;
+  opacity: 1;
+  transition: transform var(--morph) var(--ease-morph), opacity 0s;
+}
+
+/* Titles ride above the sheets and are never rebuilt, only moved. */
+.titles { position: absolute; inset: 0 0 calc(-1 * var(--below)); overflow: clip; pointer-events: none; }
+.title {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 600;
+  pointer-events: none;
+  transform: var(--hub);
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: transform var(--morph) var(--ease-morph), opacity 240ms ease 180ms;
+}
+.stage[data-ready] .title { opacity: 1; }
+/* First arrival: each title surfaces as its own panel passes the halfway mark. */
+.title .chrome-word { animation: title-in 460ms var(--ease-out) var(--in, 0ms) backwards; }
+.title-builds { --in: 200ms; }
+.title-case-studies { --in: 290ms; }
+.title-designs { --in: 370ms; }
+@keyframes title-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+.title[data-open] { transform: var(--open); }
+.title-designs[data-open] { animation: title-scroll linear both; animation-timeline: --page; }
+@keyframes title-scroll { to { translate: 0 calc(-1 * var(--page-range, 0px)); } }
+.stage[data-open] .title:not([data-open]) { opacity: 0; transition: transform 0s, opacity 90ms ease; }
+
+.chrome-word { position: relative; display: inline-block; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
+.chrome-word-text { color: #fff; }
+.chrome-word[data-live="true"] .chrome-word-text { opacity: 0; }
+.chrome-word-canvas { position: absolute; inset: 0 -0.12em; }
+.chrome-word-canvas canvas { width: 100%; height: 100%; }
+
+/* Page content, over an opened sheet */
+.content {
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--below));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.003;
+  transition: opacity 120ms ease;
+}
+.content[data-open] { opacity: 1; pointer-events: auto; }
+/* The cursor is still where the panel was clicked: cards ignore it until it moves. */
+.stage[data-parked] .content { pointer-events: none; }
+.heading-spot {
+  flex: none;
+  height: 1em;
+  margin: var(--pad-y, calc(40 * var(--w))) var(--pad-x, calc(40 * var(--w))) 0;
+  font-size: calc(100 * var(--w));
+}
+.content-intro {
+  flex: none;
+  margin: calc(12 * var(--w)) var(--pad-x, calc(40 * var(--w))) 0;
+  color: #f9f9f9;
+  font-size: calc(28 * var(--w));
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+/* Arrivals play when the page opens, not when it is drawn in advance. */
+.content[data-open] :is(.content-intro, .design-row h2) { animation: rise-in 420ms var(--ease-out) 200ms backwards; }
+.content[data-open] .card { animation: card-in 520ms var(--ease-out) var(--in, 375ms) backwards; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } }
+.rail {
+  flex: none;
+  /* 300px beside a 1160px panel, so the last card always runs off the edge, as
+     long as the row still fits the height left under the heading. */
+  --card: min(
+    calc((100vw - 2 * var(--margin-x)) * 0.2586),
+    calc(100svh - 2 * var(--margin-y) - 280 * var(--w))
+  );
+  display: flex;
+  gap: calc(20 * var(--w));
+  margin-top: calc(54 * var(--w));
+  padding: 0 calc(40 * var(--w));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: calc(40 * var(--w));
+  cursor: grab;
+}
+.rail[data-dragging] { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.rail[data-dragging] .card { pointer-events: none; }
+.rail:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.card {
+  flex: none;
+  width: var(--card);
+  height: var(--card);
+  scroll-snap-align: start;
+}
+.card:nth-child(1) { --in: 240ms; }
+.card:nth-child(2) { --in: 290ms; }
+.card:nth-child(3) { --in: 335ms; }
+@keyframes card-in { from { opacity: 0; transform: translateX(28px); } }
+.card .product { height: 100%; }
+.card .product-arrow { width: calc(64 * var(--w)); }
+
+/* Designs: rows of work on a page that scrolls. */
+.content[data-tall] {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  scroll-timeline: --page block;
+}
+.design-row { position: relative; flex: none; }
+/* The row while it moves (lib/client/cloth.ts). The real cards step aside for it. */
+.cloth { position: absolute; z-index: 1; left: 0; width: 100%; visibility: hidden; pointer-events: none; }
+.design[data-cloth] { background: none; scale: none; }
+.design[data-cloth] > img, .card[data-cloth] > .product { visibility: hidden; }
+@media (pointer: fine) { .work .rail:has(+ .cloth) { scroll-snap-type: none; } } /* a throw ends where it ends */
+.design-row h2 {
+  margin: calc(60 * var(--w)) var(--pad-x, calc(40 * var(--w))) calc(18 * var(--w));
+  color: #fff;
+  font-size: calc(31 * var(--w));
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+.design-row + .design-row { margin-bottom: calc(72 * var(--w)); }
+.design-row .rail {
+  margin-top: 0;
+  /* Always leaves room under the first row for the next one's name and a glimpse of it. */
+  --card: min(
+    calc((100vw - 2 * var(--margin-x)) * 0.2586),
+    calc(100svh - var(--margin-y) - 445 * var(--w))
+  );
+}
+.design {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: #1a1a1a;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 220ms ease, scale 160ms var(--ease-out);
+}
+.design > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; user-select: none; }
+.design-poster { width: calc(var(--card) * 0.8); }
+.design-slides { height: auto; aspect-ratio: 16 / 10; } /* the whole cover, never cropped */
+/* Two covers fit whole beside the edge of a third, as long as the height allows. */
+.rail:has(> .design-slides) {
+  --card: min(
+    calc((100vw - 2 * var(--margin-x)) * 0.431),
+    calc((100svh - 2 * var(--margin-y) - 280 * var(--w)) * 1.6)
+  );
+}
+.design:active { scale: 0.985; }
+.design:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  /* The one under the cursor stays lit; its neighbours step back. */
+  .rail:not([data-dragging], [data-cloth]):has(.design:hover) .design:not(:hover) { opacity: 0.45; }
+}
+
+/* Soft bottom edge. Each layer is masked to its own band, overlapping the next. */
+.soft-edge {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(48px, calc(72 * var(--w)), 96px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.soft-edge[data-shown] { opacity: 1; transition: opacity 320ms ease 700ms; } /* after the page has opened */
+/* Drawn once, imperceptibly, on arrival: a browser's first blur is slow to prepare. */
+.stage > .soft-edge { bottom: calc(-1 * var(--below)); animation: blur-warm 600ms; }
+@keyframes blur-warm { from, to { opacity: 0.003; } }
+.viewer .soft-edge[data-shown] { transition-delay: 0s; }
+@starting-style { .viewer .soft-edge[data-shown] { opacity: 0; } }
+
+/* An opened design: laid out at full size, disguised as its card until it opens. */
+.viewer {
+  --time: 400ms;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  color: #fff;
+  pointer-events: auto;
+}
+.viewer[data-open] { --time: 520ms; }
+.viewer::backdrop { background: none; }
+.viewer-shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.88);
+  opacity: 0;
+  transition: opacity var(--time) var(--ease-out);
+}
+.viewer[data-open] .viewer-shade { opacity: 1; }
+.viewer {
+  --tall: calc(100svh - 2 * var(--margin-y));
+  --wide: calc(100vw - 2 * var(--margin-x));
+  --frame: min(var(--wide), calc(var(--tall) * 1.45));
+}
+.viewer-poster { --frame: min(var(--wide), calc(var(--tall) * 0.8)); }
+.viewer-frame {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--frame);
+  height: var(--tall);
+  transform: var(--card);
+  transform-origin: 0 0;
+  clip-path: var(--card-clip);
+  transition: transform var(--time) cubic-bezier(0.32, 0.72, 0, 1), clip-path var(--time) cubic-bezier(0.32, 0.72, 0, 1);
+}
+.viewer[data-open] .viewer-frame { transform: none; clip-path: inset(0px); }
+.viewer-poster .viewer-frame {
+  height: auto;
+  aspect-ratio: 4 / 5;
+  cursor: zoom-out;
+}
+.viewer-frame img { display: block; width: 100%; height: auto; user-select: none; }
+.viewer-thumb, .viewer-top { position: absolute; left: 0; top: 0; }
+.viewer-top { opacity: 0.003; pointer-events: none; transition: opacity 120ms ease; } /* drawn in advance */
+.viewer-top[data-shown] { opacity: 1; }
+.viewer-scroll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
+.viewer-poster .viewer-scroll { overflow: hidden; }
+.viewer-scroll:not([data-landed]) img { visibility: hidden; }
+.viewer-scroll img + img { margin-top: -0.5px; } /* no hairline between slices */
+.viewer-leaving { pointer-events: none; }
+.viewer-scroll { touch-action: pan-y; }
+/* Beside the picture, or over its edge where there is no room beside it. */
+.viewer-step {
+  --size: clamp(44px, calc(52 * var(--w)), 64px);
+  position: absolute;
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  margin-top: calc(var(--size) / -2);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: #0f0f0f;
+  cursor: pointer;
+  touch-action: manipulation;
+  opacity: 0;
+  transition: opacity 140ms ease, scale 140ms var(--ease-out);
+}
+.viewer[data-open] .viewer-step { opacity: 1; transition: opacity 240ms ease 260ms, scale 140ms var(--ease-out); }
+.viewer-previous { left: max(8px, calc((100vw - var(--frame)) / 2 - var(--size) - 24px)); }
+.viewer-next { right: max(8px, calc((100vw - var(--frame)) / 2 - var(--size) - 24px)); }
+.viewer-step svg { width: 46%; height: 46%; transition: transform 200ms var(--ease-out); }
+.viewer-step:active { scale: 0.93; }
+.viewer-step:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .viewer-previous:hover svg { transform: translateX(-3px); }
+  .viewer-next:hover svg { transform: translateX(3px); }
+}
+.viewer-close {
+  position: absolute;
+  right: var(--margin-x);
+  top: 0;
+  height: var(--margin-y);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: max(calc(20 * var(--w)), 16px);
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.viewer[data-open] .viewer-close { opacity: 1; transition: opacity 240ms ease 200ms; }
+.viewer-close::before { content: ""; position: absolute; inset: 0 -14px; }
+.viewer-close svg { width: 0.8em; height: 0.8em; transition: transform 200ms var(--ease-out); }
+.viewer-close:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .viewer-close:hover svg { transform: rotate(90deg); }
+}
+
+/* A case study: a booklet. The page on top is turned by lib/client/page-turn.ts. */
+.book {
+  --frame: min(var(--wide), calc((var(--tall) - 12px) * 1.6));
+  cursor: zoom-out;
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@supports (width: round(down, 1px, 1px)) {
+  .book { --frame: round(down, min(var(--wide), calc((var(--tall) - 12px) * 1.6)), 16px); } /* whole pixels, sharp text */
+}
+.book .viewer-shade { background: rgb(0 0 0 / 0.92); }
+.book .viewer-frame { height: auto; aspect-ratio: 16 / 10; background: #f3f2ef; }
+.book[data-landed] .viewer-frame { cursor: grab; }
+.book[data-held], .book[data-held] .viewer-frame { cursor: grabbing; }
+.book-page { position: absolute; inset: 0; height: 100%; visibility: hidden; }
+.book-page[data-shown] { visibility: visible; }
+.book-cover { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
+.book-cover[data-shown] { opacity: 1; }
+/* The sheets still underneath, thinning out towards the end. */
+.book-stack {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--frame);
+  aspect-ratio: 16 / 10;
+  opacity: 0;
+  transition: opacity 120ms ease, box-shadow 300ms ease;
+  --edge: #cfcdc8;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+}
+.book-stack[data-shown] { opacity: 1; transition-duration: 400ms, 300ms; }
+.book-stack[data-under="1"] { box-shadow: 2px 2px 0 var(--edge), 0 24px 60px rgb(0 0 0 / 0.6); }
+.book-stack[data-under="2"] { box-shadow: 2px 2px 0 var(--edge), 3px 3px 0 #55534f, 5px 5px 0 var(--edge), 0 24px 60px rgb(0 0 0 / 0.6); }
+.book-stack[data-under="3"] { box-shadow: 2px 2px 0 var(--edge), 3px 3px 0 #55534f, 5px 5px 0 var(--edge), 6px 6px 0 #55534f, 8px 8px 0 var(--edge), 0 24px 60px rgb(0 0 0 / 0.6); }
+.book-turn { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; pointer-events: none; }
+.book[data-open] .viewer-step[aria-disabled="true"] { opacity: 0.25; pointer-events: none; }
+.book-count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--margin-y);
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: max(calc(18 * var(--w)), 15px);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.viewer[data-open] .book-count { opacity: 1; transition: opacity 240ms ease 260ms; }
+.book-hint { display: none; }
+/* A slide brought closer, on a phone: the screen becomes a window onto it. */
+.book-zoom {
+  position: absolute;
+  inset: var(--margin-y) 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: #000;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.book-zoom > img { flex: none; width: max(180vw, 960px); height: auto; margin: auto 0; aspect-ratio: 16 / 10; }
+@media (pointer: coarse) {
+  .book .viewer-shade { background: #000; } /* nothing showing through behind the hint */
+  .book-hint {
+    position: absolute;
+    left: var(--margin-x);
+    top: 0;
+    height: var(--margin-y);
+    display: flex;
+    align-items: center;
+    margin: 0;
+    color: rgb(255 255 255 / 0.65);
+    font-size: 15px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 140ms ease;
+  }
+  .viewer[data-open] .book-hint { opacity: 1; transition: opacity 240ms ease 200ms; }
+}
+
+/* The private case study: its card, drawn by lib/client/pixel-lock.ts. */
+.case-locked { container-type: inline-size; background: url("/assets/work/cases/locked.png") 0 0 / 100% 100%; image-rendering: pixelated; }
+.case-locked[data-bare] { background: none; image-rendering: auto; }
+.case-face { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: manipulation; }
+.case-face:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.case-face > img { width: 100%; height: 100%; object-fit: cover; }
+.case-face > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.case-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  text-align: center;
+  cursor: text;
+}
+.case-input::selection { background: none; }
+.case-note { margin: 0; color: #fff; font-size: 16px; letter-spacing: -0.01em; text-align: center; pointer-events: none; }
+.case-locked > .case-note { position: absolute; inset: auto 0 8cqw; font-size: max(3cqw, 14px); }
+/* The words stay white, to be read on any picture; a pixel beside them takes the colour. */
+.case-note[data-verdict] { font-weight: 600; }
+.case-note[data-verdict]::before { content: ""; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.45em; background: #ff2f4b; }
+.case-note[data-verdict="right"]::before { background: #28d668; }
+
+/* The code on a phone (components/work/CodeSheet.tsx) */
+.code-sheet {
+  --time: 260ms;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.code-sheet[data-open] { --time: 420ms; }
+.code-sheet::backdrop { background: none; }
+.code-shade { position: absolute; inset: 0; background: rgb(0 0 0 / 0.7); opacity: 0; transition: opacity var(--time) var(--ease-out); }
+.code-sheet[data-open] .code-shade { opacity: 1; }
+.code-panel {
+  position: absolute;
+  inset: auto 0 0;
+  max-width: 480px;
+  margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #0f0f0f;
+  transform: translateY(100%);
+  transition: transform var(--time) cubic-bezier(0.32, 0.72, 0, 1);
+}
+.code-sheet[data-open] .code-panel { transform: none; }
+.code-bar { display: flex; align-items: center; justify-content: space-between; height: 56px; padding-left: 20px; font-size: 19px; letter-spacing: -0.02em; }
+.code-bar button { display: grid; place-items: center; width: 56px; height: 56px; touch-action: manipulation; }
+.code-bar svg { width: 20px; height: 20px; }
+.code-entry { padding: 16px 0 24px; }
+.code-entry canvas { display: block; width: 100%; aspect-ratio: 41 / 13; }
+.code-entry .case-note { margin-top: 14px; }
+.code-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: #0f0f0f; }
+.code-keys button {
+  display: grid;
+  place-items: center;
+  height: clamp(52px, 9.4svh, 76px);
+  background: #1f1f1f;
+  touch-action: manipulation;
+  transition: background 220ms ease, color 220ms ease;
+}
+.code-keys button:active { background: #fff; color: #0f0f0f; transition-duration: 0s; }
+.code-keys svg { height: 25px; }
+.code-keys button:focus-visible, .code-bar button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+/* A phone on its side: the keys go next to the boxes. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .code-panel { display: grid; grid-template: auto 1fr / 1fr 1fr; max-width: 760px; }
+  .code-entry { align-self: center; }
+  .code-keys { grid-area: 1 / 2 / 3 / 3; }
+  .code-keys button { height: clamp(52px, 20svh, 76px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .code-panel, .code-shade { transition: none; }
+}
+
+/* Tall screens: panels stack, and the cards become a column to thumb through. */
+@media (max-aspect-ratio: 1/1) {
+  .work {
+    --w: min(calc(100vw / 640), calc(100svh / 1180));
+    --margin-x: max(calc(28 * var(--w)), 16px);
+    --margin-y: max(calc(60 * var(--w)), 48px);
+  }
+  .stage { --below: var(--margin-x); --pad-x: max(calc(40 * var(--w)), 20px); --pad-y: max(calc(40 * var(--w)), 24px); }
+  .panels { grid-template: 1.45fr 1fr 1fr / 1fr; gap: max(calc(20 * var(--w)), 12px); }
+  .panel-builds { grid-row: auto; }
+  .heading-spot { font-size: clamp(48px, calc(100 * var(--w)), 100px); }
+  .content-intro { font-size: max(calc(28 * var(--w)), 19px); text-wrap: balance; }
+  .rail {
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: max(calc(20 * var(--w)), 14px);
+    margin-top: max(calc(40 * var(--w)), 24px);
+    padding: 0 var(--pad-x) var(--pad-x);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: none;
+    cursor: auto;
+  }
+  .card { width: 100%; height: auto; aspect-ratio: 1; }
+  .card .product-arrow { width: 44px; }
+
+  /* Twenty designs in one column would never end: each row stays a row. */
+  .design-row .rail {
+    --card: min(64vw, 46svh);
+    flex: none;
+    flex-direction: row;
+    margin-top: 0;
+    padding: 0 var(--pad-x);
+    overflow: auto hidden;
+    overscroll-behavior: auto contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: var(--pad-x);
+  }
+  .design-row .card { width: var(--card); height: var(--card); }
+  .design-row .design-poster { width: calc(var(--card) * 0.8); }
+  .design-row h2 { margin-top: max(calc(52 * var(--w)), 32px); margin-bottom: 14px; font-size: max(calc(31 * var(--w)), 21px); }
+  .design-row + .design-row { margin-bottom: 72px; }
+  .design-slides { aspect-ratio: 16 / 10; }
+  /* No room at the sides: the arrows share the strip below the picture. */
+  .viewer-step { --size: 44px; top: auto; bottom: calc((var(--margin-y) - var(--size)) / 2); margin: 0; }
+  .viewer-previous { left: calc(50% - var(--size) - 1px); }
+  .viewer-next { right: calc(50% - var(--size) - 1px); }
+  /* The page number goes between them, and a slide gets every pixel a phone has. */
+  .book { --frame: 100vw; }
+  .book .viewer-previous { left: calc(50% - var(--size) - 38px); }
+  .book .viewer-next { right: calc(50% - var(--size) - 38px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .title .chrome-word, .content[data-open] :is(.card, .content-intro, .design-row h2) { animation: none; }
+  .sheet, .title { transition-duration: 0s; }
+  .viewer-frame { transform: none; clip-path: none; opacity: 0; transition: opacity 160ms ease; }
+  .viewer[data-open] .viewer-frame { opacity: 1; }
+}

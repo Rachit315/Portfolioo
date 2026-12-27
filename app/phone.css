@@ -1,0 +1,88 @@
+/* Home on phones: the same tiles as full-size sections, one after another. Tablets
+   and up never see any of this. Each tile sets its own --s so its picture covers
+   its shape. */
+
+@media (max-width: 640px) and (max-aspect-ratio: 5/4) {
+  .collage::after, .collage .web-wave { position: fixed; } /* the page may be longer than the screen */
+
+  .collage .web:not(.hire, .beside) { display: none; }
+  .collage .portrait { grid-area: me; }
+  .collage .beside { grid-area: web; }
+  .collage .hire { grid-area: hire; }
+  .collage .social { grid-area: social; }
+  .collage .tools { grid-area: tools; }
+  .collage .more { grid-area: work; }
+  .collage .sky { grid-area: sky; }
+  .collage .gym { grid-area: gym; }
+
+  /* The tickets stay fanned out and readable. A tap spreads them further. */
+  .collage .portrait { --t: var(--u); }
+  .collage .portrait .fan { --turn: 21deg; --slide: 0px; bottom: 50%; }
+  .collage .portrait[data-open="true"] .fan { --turn: 29deg; --slide: calc(4 * var(--t)); }
+  .collage .portrait .ticket { transition: transform 620ms var(--spring) var(--wait, 0ms); }
+
+  .collage {
+    --hero: 60svh;
+    height: auto;
+    overflow: clip;
+    grid-template:
+      "me me me web" var(--hero)
+      "hire hire hire hire" 26svh
+      "tools tools tools tools" 24vw
+      "work work work work" auto
+      "sky gym gym gym" 100vw
+      "social social social social" 38vw / 42fr 8fr 8fr 42fr;
+  }
+  .collage .portrait {
+    --th: var(--hero);
+    --u: calc(42vw / 148);
+    --s: max(calc(58vw / 214), calc(60svh / 365));
+  }
+  .collage .beside { --s: max(calc(42vw / 250), calc(60svh / 400)); }
+  .collage .hire { --s: max(calc(100vw / 300), calc(26svh / 400)); }
+  .collage .hire-label { top: 50%; font-size: 40px; }
+  .collage .sky-label { font-size: min(5.7vw, 24px); }
+  .collage .chrome { top: var(--hero); }
+
+  /* The tools become a strip running left to right, on the same light and dark squares. */
+  .collage .tools-track { display: flex; width: max-content; }
+  .collage .tools-set { display: flex; }
+  .collage .tool { display: grid; flex: 0 0 24vw; order: var(--strip); }
+  /* Barely there: logos soften as they come and go at the edges of the screen. */
+  .collage .tools .soft-edge { display: block; inset: 0 0 0 auto; width: 9vw; height: auto; --to: right; --soft: 0.55; }
+  .collage .tools .soft-edge + .soft-edge { inset: 0 auto 0 0; --to: left; }
+
+  /* Two project cards, each a recording with its story below, then the way to the rest. */
+  .collage .more { display: flex; flex-direction: column; gap: 14px; padding: 14px 14px 0; background: #000; }
+  .collage .product { flex: none; padding: 8px; background: #1b1b1b; }
+  .collage .product::after { display: none; }
+  .collage .product video { position: static; height: auto; aspect-ratio: 5 / 3; }
+  .collage .product-info { display: grid; gap: 5px; padding: 18px 64px 16px 8px; }
+  .collage .product-name { font-size: 28px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
+  .collage .product-kind { font-size: 16px; line-height: 1.25; color: #a8a8a8; }
+  .collage .product-about { margin: 7px -56px 0 0; font-size: 17px; line-height: 1.38; color: #dedede; text-wrap: pretty; }
+  /* On the line of the name, under the recording. */
+  .collage .product-arrow {
+    inset: calc((100vw - 44px) * 0.6 + 24px) 8px auto auto;
+    width: 44px;
+    opacity: 1;
+    transform: none;
+  }
+  .collage .product-arrow svg { width: 50%; height: 50%; }
+  .collage .product { transition: scale 160ms var(--ease-out); }
+  .collage .product:active { scale: 0.985; }
+  .collage .more .more-band { order: 1; height: 112px; margin: 0 -14px; font-size: 32px; }
+  .more-word { display: inline; }
+  .collage .gym { --drop: 0px; --s: calc(76vw / 214); }
+
+  .collage :is(a, button) {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+@media (max-width: 640px) and (max-aspect-ratio: 5/4) and (prefers-reduced-motion: reduce) {
+  .collage .portrait .ticket { transition: none; }
+}

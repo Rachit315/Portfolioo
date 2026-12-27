@@ -1,0 +1,174 @@
+/* From the 1280 × 832 frame. --head and the side margins are mirrored by forecast()
+   in lib/client/blast.ts, which has to know them before this page exists. */
+.experiments {
+  --head: calc(180 * var(--w));
+  --gap: calc(40 * var(--w));
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.experiments-head { flex: none; position: relative; height: var(--head); display: grid; place-items: center; }
+.experiments-title { margin: calc(20 * var(--w)) 0 0; font-size: calc(80 * var(--w)); font-weight: 600; line-height: 1; }
+
+.experiments-panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 var(--margin-x);
+  overflow: hidden;
+  background: #213aa8;
+}
+.experiments-sky { position: absolute; inset: 0; }
+/* Only this moves: the heading above and the sky behind stay where they are. */
+.experiments-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.experiments-scroll:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.experiments-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  padding: calc(64 * var(--w)) var(--gap) var(--gap);
+}
+.experiment {
+  position: relative;
+  display: block;
+  aspect-ratio: 520 / 312;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #0f0f0f;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 200ms var(--ease-out);
+}
+/* An odd one out sits in the middle of its row. */
+.experiment:last-child:nth-child(odd) { grid-column: 1 / -1; width: calc(50% - var(--gap) / 2); justify-self: center; }
+.experiment > :is(video, canvas) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.experiment::after { content: ""; position: absolute; inset: 0; background: #0f0f0f; opacity: 0; transition: opacity 180ms ease; }
+.experiment-play {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: clamp(44px, calc(56 * var(--w)), 72px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #0f0f0f;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.92);
+  transition: opacity 120ms ease, transform 160ms var(--ease-out);
+}
+.experiment-play svg { width: 50%; height: 50%; }
+.experiment:active { transform: scale(0.985); }
+.experiment:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.experiment:focus-visible .experiment-play { opacity: 1; transform: translate(-50%, -50%); }
+@media (hover: hover) and (pointer: fine) {
+  .experiment:hover::after { opacity: 0.4; }
+  .experiment:hover .experiment-play { opacity: 1; transform: translate(-50%, -50%); transition-duration: 160ms, 240ms; }
+}
+/* No hover to reveal it: a small one waits in the corner. */
+@media (hover: none) {
+  .experiment-play { left: auto; top: auto; right: 0; bottom: 0; width: 44px; opacity: 1; transform: none; }
+}
+.experiments-panel > .soft-edge { --soft: 0.8; }
+
+/* The player: .viewer in work.css, with a 16:9 frame and a bar of controls below it. */
+.player-viewer {
+  --bar: 48px;
+  --frame: min(var(--wide), calc(var(--tall) * 16 / 9));
+  --high: calc(var(--frame) * 9 / 16);
+}
+.player-viewer .viewer-frame { height: var(--high); background: #0f0f0f; cursor: pointer; }
+.player-viewer .viewer-frame > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.player-viewer .viewer-frame > canvas { pointer-events: none; transition: opacity 120ms linear; }
+.player { position: absolute; inset: 0; background: none; }
+.player-bar {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--high) / 2);
+  width: var(--frame);
+  height: min(var(--bar), var(--margin-y));
+  margin-left: calc(var(--frame) / -2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.viewer[data-open] .player-bar { opacity: 1; transition: opacity 240ms ease 260ms; }
+.player-bar button {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: scale 140ms var(--ease-out), opacity 160ms ease;
+}
+.player-bar button::before { content: ""; position: absolute; inset: -4px -2px; }
+.player-bar button:first-child { margin-left: -9px; } /* the icon, not its box, meets the edge */
+.player-bar button:last-child { margin-right: -9px; }
+.player-bar button:active { scale: 0.9; }
+.player-bar svg { width: 22px; height: 22px; }
+.player-title, .player-time { flex: none; font-size: 16px; line-height: 1; white-space: nowrap; }
+.player-time { min-width: 5.4em; text-align: right; color: #b4b4b4; font-variant-numeric: tabular-nums; }
+.player-bar input {
+  --done: 0;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  margin: 0 10px 0 14px;
+  appearance: none;
+  background: linear-gradient(#fff, #fff) 0 50% / calc(var(--done) * 100%) 2px no-repeat,
+    linear-gradient(#4a4a4a, #4a4a4a) 0 50% / 100% 2px no-repeat;
+  cursor: pointer;
+  touch-action: none;
+}
+.player-bar input::-webkit-slider-thumb { appearance: none; width: 8px; height: 16px; background: #fff; border-radius: 0; transition: scale 140ms var(--ease-out); }
+.player-bar input::-moz-range-thumb { width: 8px; height: 16px; background: #fff; border: 0; border-radius: 0; }
+.player-bar input::-moz-range-track { background: none; }
+.player-bar input:active::-webkit-slider-thumb { scale: 1 1.35; }
+.player-bar :is(button, input):focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .player-bar button { opacity: 0.78; }
+  .player-bar button:hover, .player-bar button:focus-visible { opacity: 1; }
+  .player-bar input:hover::-webkit-slider-thumb { scale: 1 1.2; }
+}
+
+/* Full screen: only the picture, with the bar over its foot until left alone. */
+.player:fullscreen { --frame: min(100vw, calc(100vh * 16 / 9)); --high: calc(var(--frame) * 9 / 16); background: #000; }
+.player:fullscreen .viewer-step { display: none; }
+.player:fullscreen .player-bar { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 60px; margin: 0; padding: 0 28px; background: rgb(15 15 15 / 0.88); }
+.viewer[data-idle] { cursor: none; }
+.viewer[data-idle] .viewer-frame { cursor: none; }
+.viewer[data-idle] .player:fullscreen .player-bar { opacity: 0; transition: opacity 300ms ease; }
+
+@media (max-aspect-ratio: 1/1) {
+  .experiments { --head: max(calc(200 * var(--w)), 136px); --gap: max(calc(28 * var(--w)), 16px); }
+  .experiments-title { margin-top: 32px; font-size: clamp(44px, calc(92 * var(--w)), 92px); }
+  .experiments-grid { grid-template-columns: 1fr; padding-top: var(--gap); }
+  .experiment:last-child:nth-child(odd) { width: 100%; }
+  /* Two lines below the picture: where it is, then what it is. */
+  .player:not(:fullscreen) .player-bar { flex-wrap: wrap; height: auto; row-gap: 0; margin-top: 4px; }
+  .player:not(:fullscreen) .player-bar input { order: -1; flex: 1 0 100%; margin: 0; }
+  .player:not(:fullscreen) .player-title { margin-right: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experiment, .experiment-play { transition: opacity 120ms ease; }
+}
