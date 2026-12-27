@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ShaderEffect, type Shader } from "@figma/expressive-components";
+import { useEffect, useRef, useState } from "react";
+import type { Shader } from "@figma/expressive-components";
+import Metal, { retrying } from "./Metal";
 import * as chrome from "@/lib/custom-effects/chromatic-metal";
 import { DESIGN_PARAMS, LOOP_MS } from "@/lib/custom-effects/chrome-params";
 import { createTextSource } from "@/lib/custom-effects/text-source";
@@ -15,6 +16,8 @@ const BEVEL = (DESIGN_PARAMS.blurStrength / 280) * 0.82;
 export default function ChromeText({ children: text }: { children: string }) {
   const [shaders, setShaders] = useState<Shader[] | null>(null);
   const [live, setLive] = useState(false);
+  const retryRef = useRef<ReturnType<typeof retrying> | null>(null);
+  const castRef = useRef(0); // which metal is on now, so word from a broken one is ignored
 
   useEffect(() => {
     if (!("gpu" in navigator)) return;
@@ -24,6 +27,7 @@ export default function ChromeText({ children: text }: { children: string }) {
       if (cancelled) return;
       const animated = !motion.matches;
       let started = false;
+      const cast = ++castRef.current;
       const all = (value: number) => new Float32Array(text.length).fill(value);
       setShaders([
         { ...createTextSource(text, all(1), all(0), LETTERING), params: {} },
@@ -38,7 +42,7 @@ export default function ChromeText({ children: text }: { children: string }) {
             chrome.render(device, frame);
             if (!started) {
               started = true;
-              const show = () => !cancelled && setLive(true);
+              const show = () => !cancelled && cast === castRef.current && setLive(true);
               device.queue.onSubmittedWorkDone().then(show, show);
             }
           },
@@ -47,8 +51,10 @@ export default function ChromeText({ children: text }: { children: string }) {
     };
     document.fonts.load('600 100px "Britti Sans"', text).then(build, build);
     motion.addEventListener("change", build);
+    const retry = (retryRef.current = retrying(build));
     return () => {
       cancelled = true;
+      retry.stop();
       motion.removeEventListener("change", build);
     };
   }, [text]);
@@ -58,9 +64,16 @@ export default function ChromeText({ children: text }: { children: string }) {
       {/* Plain white text until the metal is ready, and where WebGPU is missing. */}
       <span className="chrome-word-text">{text}</span>
       {shaders && (
-        <span className="chrome-word-canvas" aria-hidden>
-          <ShaderEffect shaders={shaders} />
-        </span>
+        <Metal
+          className="chrome-word-canvas"
+          shaders={shaders}
+          onFail={() => {
+            castRef.current++;
+            setLive(false); // back to the plain word
+            setShaders(null);
+            retryRef.current?.again();
+          }}
+        />
       )}
     </span>
   );

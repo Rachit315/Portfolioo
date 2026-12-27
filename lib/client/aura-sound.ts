@@ -127,6 +127,7 @@ export class AuraSound {
 
   /** True once the browser lets this page make sound. */
   async unlock() {
+    if (!("AudioContext" in window)) return false;
     const ctx = this.open();
     // While blocked, resume() stays pending instead of failing, so cap the wait.
     await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 120))]);

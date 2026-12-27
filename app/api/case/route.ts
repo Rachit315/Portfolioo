@@ -26,7 +26,8 @@ export async function POST(request: NextRequest) {
   response.cookies.set(COOKIE, pass(), {
     httpOnly: true,
     sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
+    // Always on the live site. Safari refuses such a cookie on plain http, even at localhost.
+    secure: Boolean(process.env.VERCEL) || request.nextUrl.protocol === "https:",
     path: COOKIE_PATH,
     maxAge: OPEN_FOR,
   });

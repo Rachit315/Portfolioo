@@ -2,6 +2,7 @@ import LoaderWatch from "./LoaderWatch";
 
 const FIRST_MS = 3400; // the shortest it takes, seen for the first time
 const AGAIN_MS = 2400; // and after that, in the same visit
+const LIMIT_MS = 12000; // whatever happens to the page, it is let through by then
 
 /**
  * The loading screen: a flight through the designs (public/loader/tunnel.js draws it).
@@ -50,6 +51,10 @@ const START = `(function () {
     if (tell && String(next) !== String(last)) tell({ size: last = next });
   };
   addEventListener("resize", fit);
+  setTimeout(function () {
+    if (screen.hasAttribute("data-leaving")) return;
+    if (tell) tell({ goal: 100 }); else fail();
+  }, ${LIMIT_MS});
 
   if (canvas.transferControlToOffscreen && window.Worker) {
     var off = canvas.transferControlToOffscreen();

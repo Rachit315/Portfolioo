@@ -615,3 +615,5 @@ body:has(dialog[open]) .sound-switch { opacity: 0; visibility: hidden; }
 .lost a { display: inline-flex; align-items: center; min-height: 44px; font-size: 20px; }
 .lost a .arrow { rotate: 180deg; margin-right: 0.25em; }
 .lost a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.lost button { min-height: 48px; padding: 0 28px; background: #fff; color: var(--ink); font-size: 20px; }
+.lost button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }

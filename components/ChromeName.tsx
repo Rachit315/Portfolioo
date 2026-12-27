@@ -1,13 +1,13 @@
 "use client";
 
-import { isPhone } from "@/lib/client/phone";
 import { useEffect, useRef, useState } from "react";
-import { ShaderEffect, type Shader } from "@figma/expressive-components";
+import type { Shader } from "@figma/expressive-components";
 import { acquireDevice } from "@figma/expressive-components/runtime";
+import Metal, { retrying } from "./Metal";
 import * as chrome from "@/lib/custom-effects/chromatic-metal";
 import { DESIGN_PARAMS, LOOP_MS } from "@/lib/custom-effects/chrome-params";
 import { createTextSource, measureLetters } from "@/lib/custom-effects/text-source";
-import { PHONE } from "@/lib/client/phone";
+import { isPhone, PHONE } from "@/lib/client/phone";
 import { curtainArrived, homeReady, isReturning, showDoor } from "@/lib/client/curtain";
 import { approach, loop, onScreen, prefersReducedMotion, whenSmooth } from "@/lib/client/motion";
 import { loaderLeaving, partLoaded } from "@/lib/client/loader";
@@ -87,6 +87,8 @@ export default function ChromeName() {
     pointer: { x: 0, toX: 0 },
   });
   const nameRef = useRef<HTMLHeadingElement>(null);
+  const retryRef = useRef<ReturnType<typeof retrying> | null>(null);
+  const castRef = useRef(0); // which metal is on now, so word from a broken one is ignored
 
   useEffect(() => {
     let cancelled = false;
@@ -102,8 +104,10 @@ export default function ChromeName() {
       curtainArrived(collage.querySelector(".more-band") ?? "fade");
     }
     let stopRise = () => {};
+    let begun = false;
     const begin = () => {
-      if (cancelled) return;
+      if (cancelled || begun) return;
+      begun = true;
       if (returningHome) return homeReady();
       partLoaded("name");
       void loaderLeaving().then(() => setTimeout(arrive, window.__loader && !motion.matches ? CLEAR_MS : 0));
@@ -141,15 +145,17 @@ export default function ChromeName() {
       // Compiled before it is mounted. If this fails, the effect finds out for itself.
       await acquireDevice().then(chrome.prepare).catch(() => {});
       if (cancelled) return;
+      const cast = ++castRef.current;
       setShaders(
         createShaders(!motion.matches, stateRef.current, () => {
-          setLive(true);
+          if (cast === castRef.current) setLive(true);
           whenSmooth(begin);
         }),
       );
     };
     document.fonts.load('600 280px "Britti Sans"', NAME).then(build, build);
     motion.addEventListener("change", build);
+    const retry = (retryRef.current = retrying(() => void build()));
 
     const { pointer } = stateRef.current;
     const move = (event: PointerEvent) => {
@@ -167,6 +173,7 @@ export default function ChromeName() {
       cancelled = true;
       clearTimeout(patience);
       stopRise();
+      retry.stop();
       motion.removeEventListener("change", build);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("scroll", scrolled);
@@ -350,9 +357,16 @@ export default function ChromeName() {
         ))}
       </span>
       {shaders && (
-        <span className="chrome-canvas" aria-hidden>
-          <ShaderEffect shaders={shaders} />
-        </span>
+        <Metal
+          className="chrome-canvas"
+          shaders={shaders}
+          onFail={() => {
+            castRef.current++;
+            setLive(false); // back to the plain letters
+            setShaders(null);
+            retryRef.current?.again();
+          }}
+        />
       )}
       {letters.map((box, i) => (
         <span key={i} className="letter" style={box} aria-hidden>

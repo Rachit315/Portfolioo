@@ -2,6 +2,7 @@ import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import ClickSound from "@/components/ClickSound";
+import Contained from "@/components/Contained";
 import Curtain from "@/components/Curtain";
 import Loader from "@/components/Loader";
 import SoundSwitch from "@/components/SoundSwitch";
@@ -45,10 +46,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </noscript>
         <Loader />
         {children}
-        <Curtain />
-        <ClickSound />
-        <SoundSwitch />
-        <TabTitle />
+        <Contained>
+          <Curtain />
+        </Contained>
+        <Contained>
+          <ClickSound />
+          <SoundSwitch />
+        </Contained>
+        <Contained>
+          <TabTitle />
+        </Contained>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: PERSON }} />
         {process.env.VERCEL && <Analytics />}
       </body>

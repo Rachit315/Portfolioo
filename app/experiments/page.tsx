@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ExperimentsPage from "@/components/ExperimentsPage";
+import Contained from "@/components/Contained";
 import WebGlow from "@/components/WebGlow";
 import WebWave from "@/components/WebWave";
 import "../work/work.css"; // shares its units, backdrop and back link
@@ -14,8 +15,10 @@ export default function Experiments() {
   return (
     <main className="work">
       <div className="work-web web" aria-hidden>
-        <WebGlow />
-        <WebWave />
+        <Contained>
+          <WebGlow />
+          <WebWave />
+        </Contained>
       </div>
       <ExperimentsPage />
     </main>

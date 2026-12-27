@@ -1,4 +1,5 @@
 import ExperimentsLink from "@/components/ExperimentsLink";
+import Contained from "@/components/Contained";
 import ChromeName from "@/components/ChromeName";
 import GymTile from "@/components/GymTile";
 import HireTile from "@/components/HireTile";
@@ -10,6 +11,11 @@ import WebGlow from "@/components/WebGlow";
 import WebWave from "@/components/WebWave";
 import { links } from "@/lib/links";
 
+/** Keeps its place in the grid if it breaks. */
+function Tile({ children }: { children: React.ReactNode }) {
+  return <Contained fallback={<div className="tile" />}>{children}</Contained>;
+}
+
 const PHOTO_SIZES = "(max-width: 640px) 110vw, (max-aspect-ratio: 5/4) 40vw, 24vw";
 
 function WebTile({ shift = 0, className = "" }: { shift?: number; className?: string }) {
@@ -19,7 +25,9 @@ function WebTile({ shift = 0, className = "" }: { shift?: number; className?: st
       className={`tile web ${className}`}
       style={{ "--shift": shift } as React.CSSProperties}
     >
-      <WebGlow />
+      <Contained>
+        <WebGlow />
+      </Contained>
     </div>
   );
 }
@@ -27,26 +35,42 @@ function WebTile({ shift = 0, className = "" }: { shift?: number; className?: st
 export default function Home() {
   return (
     <main className="collage">
-      <SocialTile />
+      <Tile>
+        <SocialTile />
+      </Tile>
       <WebTile shift={13} />
-      <ToolsTile />
+      <Tile>
+        <ToolsTile />
+      </Tile>
 
       <WebTile shift={-48} />
 
-      <ExperimentsLink href={links.experiments} />
+      <Tile>
+        <ExperimentsLink href={links.experiments} />
+      </Tile>
 
-      <HireTile href={links.hireMe} />
+      <Tile>
+        <HireTile href={links.hireMe} />
+      </Tile>
       <WebTile shift={48} className="last-on-portrait" />
-      <PortraitTile sizes={PHOTO_SIZES} />
+      <Tile>
+        <PortraitTile sizes={PHOTO_SIZES} />
+      </Tile>
       <WebTile shift={21} className="beside" />
 
-      <GymTile sizes={PHOTO_SIZES} />
+      <Tile>
+        <GymTile sizes={PHOTO_SIZES} />
+      </Tile>
 
       <WebTile />
 
-      <ProductsTile />
+      <Tile>
+        <ProductsTile />
+      </Tile>
 
-      <WebWave />
+      <Contained>
+        <WebWave />
+      </Contained>
       <ChromeName />
     </main>
   );

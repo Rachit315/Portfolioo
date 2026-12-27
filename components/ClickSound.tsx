@@ -21,7 +21,7 @@ export default function ClickSound() {
       .catch(() => null);
 
     const play = async () => {
-      if (!soundOn()) return;
+      if (!soundOn() || !("AudioContext" in window)) return;
       const { context, output } = soundOutput();
       const asked = performance.now();
       if (context.state !== "running") await context.resume().catch(() => {});
