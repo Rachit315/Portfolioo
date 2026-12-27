@@ -13,9 +13,10 @@ export async function tryCode(code: string): Promise<{ study: CaseStudy } | { pr
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code }),
     });
-    const body = await response.json();
-    if (response.ok) return { study: body };
-    if (response.status === 429) return { problem: `Too many tries. Wait ${minutes(body.wait)}` };
+    // The host's firewall can answer 429 itself, and not in JSON.
+    const body = await response.json().catch(() => ({}));
+    if (response.ok && body.slides) return { study: body };
+    if (response.status === 429) return { problem: `Too many tries. Wait ${minutes(body.wait || 600)}` };
     if (response.status >= 500) return { problem: "Can't open this right now" };
     if (body.left === 0) return { problem: "Wrong code. No tries left for now" };
     return { problem: body.left <= 2 ? `Wrong code. ${body.left} left` : "Wrong code. Try again" };

@@ -36,3 +36,10 @@ Without them everything else works and that case study stays locked. To choose a
 ```bash
 node scripts/case-lock.mjs code
 ```
+
+To put the settings on the live site, limit guesses at Vercel's firewall, redeploy and
+check the result (needs the Vercel CLI, signed in):
+
+```bash
+node scripts/case-lock.mjs live
+```
