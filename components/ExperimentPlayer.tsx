@@ -56,7 +56,7 @@ export default function ExperimentPlayer({
   const [large, setLarge] = useState(false);
   const [idle, setIdle] = useState(false);
   const sound = useSyncExternalStore(onSoundChange, soundOn, () => true);
-  const { title, id, zoom = 1 } = EXPERIMENTS[index];
+  const { title, id, zoom = 1, paper } = EXPERIMENTS[index];
   const card = cards[index];
 
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -77,7 +77,7 @@ export default function ExperimentPlayer({
     const box = card.getBoundingClientRect();
     const panel = card.closest(".experiments-panel")!.getBoundingClientRect();
     const [width, height] = [frame.offsetWidth, frame.offsetHeight];
-    const scale = Math.max(box.width / width, box.height / height) * zoom;
+    const scale = (paper ? Math.min : Math.max)(box.width / width, box.height / height) * zoom;
     const left = box.left + (box.width - width * scale) / 2;
     const top = box.top + (box.height - height * scale) / 2;
     const cut = [
@@ -88,7 +88,7 @@ export default function ExperimentPlayer({
     ];
     frame.style.setProperty("--card", `translate(${left - frame.offsetLeft}px, ${top - frame.offsetTop}px) scale(${scale})`);
     frame.style.setProperty("--card-clip", `inset(${cut.map((v) => `${v / scale}px`).join(" ")})`);
-  }, [card, zoom]);
+  }, [card, zoom, paper]);
 
   const close = useCallback(() => {
     if (closing.current) return;

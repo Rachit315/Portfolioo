@@ -166,7 +166,14 @@
   /* Two lines below the picture: where it is, then what it is. */
   .player:not(:fullscreen) .player-bar { flex-wrap: wrap; height: auto; row-gap: 0; margin-top: 4px; }
   .player:not(:fullscreen) .player-bar input { order: -1; flex: 1 0 100%; margin: 0; }
-  .player:not(:fullscreen) .player-title { margin-right: auto; }
+  /* The title gives way, so the buttons always stay on its line. */
+  .player:not(:fullscreen) .player-title { flex: 1 1 0; min-width: 0; overflow: hidden; line-height: 1.3; text-overflow: ellipsis; }
+  .player:not(:fullscreen) .player-time { min-width: 0; margin-left: 6px; }
+  .player:not(:fullscreen) .player-bar { column-gap: 2px; }
+}
+
+@media (max-width: 374px) {
+  .player-title, .player-time { font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

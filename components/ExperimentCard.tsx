@@ -6,12 +6,12 @@ import { files, type Experiment } from "@/lib/experiments";
 
 /** A recording playing quietly in its card, only while it can be seen. Opens the player. */
 export default function ExperimentCard({
-  experiment: { id, title, zoom = 1 },
+  experiment: { id, title, zoom = 1, paper },
   paused,
   onOpen,
 }: {
   experiment: Experiment;
-  /** While the player is open there is one video to play, not six. */
+  /** While the player is open there is one video to play, not all of them. */
   paused: boolean;
   onOpen: (card: HTMLElement) => void;
 }) {
@@ -42,6 +42,7 @@ export default function ExperimentCard({
     <button
       type="button"
       className="experiment"
+      style={{ background: paper }}
       aria-label={`Play ${title}`}
       aria-haspopup="dialog"
       onClick={(event) => onOpen(event.currentTarget)}
@@ -56,7 +57,7 @@ export default function ExperimentCard({
         preload="none"
         tabIndex={-1}
         aria-hidden
-        style={{ scale: zoom }}
+        style={{ scale: zoom, objectFit: paper ? "contain" : undefined }}
       />
       <span className="experiment-play" aria-hidden>
         <svg viewBox="0 0 24 24" fill="currentColor">
